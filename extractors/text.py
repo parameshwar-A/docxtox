@@ -2,12 +2,13 @@
 
 from typing import Dict, Any, List
 from xml.etree import ElementTree as ET
-from . import ExtractionStrategy
+from .base import ExtractionStrategy
 from doctools.xml_helpers import (
     find_element, find_elements, get_element_text, 
     get_element_attribute, strip_namespace
 )
 from parser.models import TextRun, Hyperlink
+from config.constants import ALIGNMENT_MAP, HEADING_STYLE_PATTERNS
 
 
 class TextExtractionStrategy(ExtractionStrategy):
@@ -64,14 +65,7 @@ class TextExtractionStrategy(ExtractionStrategy):
         jc = find_element(p_pr, 'jc')
         if jc is not None:
             val = get_element_attribute(jc, 'val')
-            alignment_map = {
-                'left': 'left',
-                'center': 'center',
-                'right': 'right',
-                'both': 'justify',
-                'distribute': 'justify'
-            }
-            return alignment_map.get(val, val)
+            return ALIGNMENT_MAP.get(val, val)
         return None
     
     def _extract_paragraph_style(self, element: ET.Element) -> str:
@@ -90,22 +84,13 @@ class TextExtractionStrategy(ExtractionStrategy):
         if style is None:
             return None
         
-        # Common heading style patterns
-        if style.startswith('Heading'):
-            try:
-                return int(style.replace('Heading', ''))
-            except ValueError:
-                pass
-        elif style.startswith('heading'):
-            try:
-                return int(style.replace('heading', ''))
-            except ValueError:
-                pass
-        elif style.startswith('Head'):
-            try:
-                return int(style.replace('Head', ''))
-            except ValueError:
-                pass
+        # Check against heading style patterns
+        for prefix, converter in HEADING_STYLE_PATTERNS:
+            if style.startswith(prefix):
+                try:
+                    return converter(style.replace(prefix, ''))
+                except ValueError:
+                    pass
         
         return None
     

@@ -1,5 +1,12 @@
 import os
 import xml.etree.ElementTree as ET
+from config.constants import (
+    NAMESPACES,
+    REQUIRED_FILES,
+    REQUIRED_DIRECTORIES,
+    OPTIONAL_FILES,
+    SCHEMA_NAMESPACES
+)
 
 
 class ValidationError:
@@ -29,24 +36,13 @@ def validate_docx_structure(extracted_dir):
         return False, errors
     
     # Check required files
-    required_files = [
-        '[Content_Types].xml',
-        '_rels/.rels',
-        'word/document.xml'
-    ]
-    
-    for required_file in required_files:
+    for required_file in REQUIRED_FILES:
         file_path = os.path.join(extracted_dir, required_file)
         if not os.path.exists(file_path):
             errors.append(ValidationError('critical', f"Required file missing: {required_file}"))
     
     # Check required directories
-    required_dirs = [
-        '_rels',
-        'word'
-    ]
-    
-    for required_dir in required_dirs:
+    for required_dir in REQUIRED_DIRECTORIES:
         dir_path = os.path.join(extracted_dir, required_dir)
         if not os.path.exists(dir_path):
             errors.append(ValidationError('critical', f"Required directory missing: {required_dir}"))
@@ -70,14 +66,7 @@ def validate_docx_structure(extracted_dir):
         errors.extend(document_errors)
     
     # Check for common optional files (warnings if missing)
-    optional_files = [
-        'docProps/app.xml',
-        'docProps/core.xml',
-        'word/_rels/document.xml.rels',
-        'word/styles.xml'
-    ]
-    
-    for optional_file in optional_files:
+    for optional_file in OPTIONAL_FILES:
         file_path = os.path.join(extracted_dir, optional_file)
         if not os.path.exists(file_path):
             errors.append(ValidationError('warning', f"Optional file missing: {optional_file}"))
@@ -98,7 +87,7 @@ def _validate_content_types(content_types_path):
         root = tree.getroot()
         
         # Check for correct namespace
-        expected_ns = "http://schemas.openxmlformats.org/package/2006/content-types"
+        expected_ns = SCHEMA_NAMESPACES['content_types']
         if root.tag != f"{{{expected_ns}}}Types":
             errors.append(ValidationError('critical', 
                 f"[Content_Types].xml root element should be 'Types' with namespace {expected_ns}"))
@@ -141,14 +130,14 @@ def _validate_package_rels(rels_path):
         root = tree.getroot()
         
         # Check for correct namespace
-        expected_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+        expected_ns = SCHEMA_NAMESPACES['package_rels']
         if root.tag != f"{{{expected_ns}}}Relationships":
             errors.append(ValidationError('critical', 
                 f"_rels/.rels root element should be 'Relationships' with namespace {expected_ns}"))
         
         # Check for officeDocument relationship
         relationships = root.findall('.//{*}Relationship')
-        office_doc_type = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
+        office_doc_type = SCHEMA_NAMESPACES['office_document']
         has_office_doc = any(r.get('Type') == office_doc_type for r in relationships)
         
         if not has_office_doc:
@@ -180,7 +169,7 @@ def _validate_document_xml(document_path):
         root = tree.getroot()
         
         # Check for correct namespace
-        expected_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        expected_ns = NAMESPACES['w']
         if root.tag != f"{{{expected_ns}}}document":
             errors.append(ValidationError('critical', 
                 f"word/document.xml root element should be 'document' with namespace {expected_ns}"))
