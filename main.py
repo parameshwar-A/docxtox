@@ -2,6 +2,7 @@ import sys
 import argparse
 from doctools.extract import extract_docx
 from parser import parse_docx, DocxParseError
+from config import ExtractionConfig, ExtractionMode, EXTRACTION_PROFILES
 
 
 def main():
@@ -17,6 +18,41 @@ def main():
         "--extract-only",
         action="store_true",
         help="Only extract DOCX without parsing to JSON",
+    )
+    
+    # Extraction mode options
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--mode",
+        choices=["text_only", "images_only", "tables_only", "text_images", "text_tables", "full"],
+        help="Extraction mode for selective parsing"
+    )
+    mode_group.add_argument(
+        "--profile",
+        choices=["minimal", "standard", "rich"],
+        help="Predefined extraction profile"
+    )
+    
+    # Additional extraction options
+    parser.add_argument(
+        "--include-metadata",
+        action="store_true",
+        help="Include document metadata in output"
+    )
+    parser.add_argument(
+        "--include-styles",
+        action="store_true",
+        help="Include style information in output"
+    )
+    parser.add_argument(
+        "--no-formatting",
+        action="store_true",
+        help="Exclude text formatting (bold, italic, etc.)"
+    )
+    parser.add_argument(
+        "--no-hyperlinks",
+        action="store_true",
+        help="Exclude hyperlink information"
     )
 
     args = parser.parse_args()
@@ -36,9 +72,38 @@ def main():
         if not args.extract_only:
             print("\nParsing document structure...")
             json_output = args.json if args.json else None
+            
+            # Build extraction configuration
+            config = None
+            
+            if args.profile:
+                config = EXTRACTION_PROFILES[args.profile]
+                print(f"Using profile: {args.profile}")
+            elif args.mode:
+                mode_map = {
+                    "text_only": ExtractionMode.TEXT_ONLY,
+                    "images_only": ExtractionMode.IMAGES_ONLY,
+                    "tables_only": ExtractionMode.TABLES_ONLY,
+                    "text_images": ExtractionMode.TEXT_AND_IMAGES,
+                    "text_tables": ExtractionMode.TEXT_AND_TABLES,
+                    "full": ExtractionMode.FULL,
+                }
+                config = ExtractionConfig(mode=mode_map[args.mode])
+                print(f"Using mode: {args.mode}")
+            
+            # Apply additional options if config exists
+            if config:
+                if args.include_metadata:
+                    config.include_metadata = True
+                if args.include_styles:
+                    config.include_styles = True
+                if args.no_formatting:
+                    config.include_formatting = False
+                if args.no_hyperlinks:
+                    config.include_hyperlinks = False
 
             try:
-                document = parse_docx(extraction_dir, json_output)
+                document = parse_docx(extraction_dir, json_output, config)
 
                 if json_output:
                     print(f"✓ JSON output written to: {json_output}")
@@ -63,6 +128,8 @@ def main():
                 print(f"Parsing error: {e}")
                 sys.exit(1)
 
+    except FileNotFoundError as e:
+        print(f"Error: {e}")
         sys.exit(1)
     except ValueError as e:
         print(f"Error: {e}")

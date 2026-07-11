@@ -1,4 +1,4 @@
-"""Core parser engine with Builder pattern for document construction."""
+"""Core parser engine using Composite pattern for document construction."""
 
 import xml.etree.ElementTree as ET
 from typing import Dict, Any, Optional
@@ -6,29 +6,29 @@ from pathlib import Path
 
 from .models import Document, Paragraph, TextRun, Hyperlink
 from .exceptions import InvalidStructureError, ExtractionError
-from doctools.xml_helpers import find_elements, find_element, strip_namespace
-from doctools.registry import registry
+from doctools.xml_helpers import find_element
+from config import ExtractionConfig, ExtractionMode
+from .components import DocumentComponent
 
 
 class DocumentBuilder:
-    """Builder pattern implementation for constructing document models."""
+    """Builder using Composite pattern for document construction."""
 
-    def __init__(self, extraction_dir: str):
+    def __init__(self, extraction_dir: str, config: Optional[ExtractionConfig] = None):
         """
         Initialize the document builder.
 
         Args:
             extraction_dir: Path to the extracted DOCX directory
+            config: Extraction configuration (defaults to full extraction)
         """
         self.extraction_dir = Path(extraction_dir)
         self.document_path = self.extraction_dir / "word" / "document.xml"
         self.rels_path = self.extraction_dir / "word" / "_rels" / "document.xml.rels"
         self.styles_path = self.extraction_dir / "word" / "styles.xml"
+        self.config = config or ExtractionConfig(mode=ExtractionMode.FULL)
 
         self._validate_structure()
-
-        # Register strategies
-        self._register_strategies()
 
     def _validate_structure(self) -> None:
         """Validate that required files exist."""
@@ -42,25 +42,12 @@ class DocumentBuilder:
                 f"Relationships file not found: {self.rels_path}"
             )
 
-    def _register_strategies(self) -> None:
-        """Register extraction strategies with the registry."""
-        # Import here to avoid circular dependency
-        from extractors.text import TextExtractionStrategy
-
-        # Register text extraction strategy for paragraphs
-        registry.register("p", TextExtractionStrategy())
-
     def _parse_relationships(self) -> Dict[str, Dict[str, str]]:
-        """
-        Parse the relationships file.
-
-        Returns:
-            Dictionary mapping relationship IDs to relationship data
-        """
+        """Parse the relationships file."""
         rels_manifest = {}
 
         try:
-            tree = ET.parse(self.rels_path)
+            tree = ET.parse(str(self.rels_path))
             root = tree.getroot()
 
             for rel in root:
@@ -76,21 +63,17 @@ class DocumentBuilder:
         return rels_manifest
 
     def _parse_styles(self) -> Dict[str, Any]:
-        """
-        Parse the styles file if it exists.
-
-        Returns:
-            Dictionary of style definitions
-        """
+        """Parse the styles file if it exists."""
         styles_manifest = {}
 
         if not self.styles_path.exists():
             return styles_manifest
 
         try:
-            tree = ET.parse(self.styles_path)
+            tree = ET.parse(str(self.styles_path))
             root = tree.getroot()
 
+            from doctools.xml_helpers import find_elements
             for style in find_elements(root, "style"):
                 style_id = style.get("styleId")
                 if style_id:
@@ -99,14 +82,13 @@ class DocumentBuilder:
                         "name": style.get("name"),
                     }
         except Exception as e:
-            # Styles are optional, don't fail if parsing fails
             print(f"Warning: Failed to parse styles: {e}")
 
         return styles_manifest
 
     def build(self) -> Document:
         """
-        Build the document model from the extracted DOCX.
+        Build the document model using Composite pattern.
 
         Returns:
             Document model with extracted content
@@ -115,92 +97,118 @@ class DocumentBuilder:
         rels_manifest = self._parse_relationships()
         styles_manifest = self._parse_styles()
 
-        # Build context for strategies
+        # Build context for components
         context = {
             "rels_manifest": rels_manifest,
             "styles_manifest": styles_manifest,
             "extraction_dir": str(self.extraction_dir),
+            "config": self.config,
         }
 
-        # Parse document.xml
-        paragraphs = []
-
+        # Parse document using Composite pattern
         try:
             tree = ET.parse(str(self.document_path))
             root = tree.getroot()
 
-            # Find body element first
-            body = find_element(root, "body")
-            if body is None:
-                raise InvalidStructureError("No body element found in document.xml")
+            # Create root document component
+            document_component = DocumentComponent(self.config)
+            document_component.parse(root, context)
 
-            # Find all paragraph elements within body
-            for element in find_elements(body, "p"):
-                tag = strip_namespace(element.tag)
+            # Convert composite tree to Pydantic models
+            document = self._composite_to_document(document_component)
 
-                # Route to registered strategy
-                if registry.has_strategy(tag):
-                    strategy = registry.get(tag)
-                    extracted_data = strategy.extract(element, context)
+            return document
 
-                    # Convert to Paragraph model
-                    paragraph = self._create_paragraph_model(extracted_data)
-                    paragraphs.append(paragraph)
         except Exception as e:
             raise ExtractionError(f"Failed to parse document: {e}")
 
-        # Create document model
-        document = Document(paragraphs=paragraphs)
-
-        return document
-
-    def _create_paragraph_model(self, data: Dict[str, Any]) -> Paragraph:
+    def _composite_to_document(self, document_component: DocumentComponent) -> Document:
         """
-        Create a Paragraph model from extracted data.
+        Convert composite component tree to Pydantic Document model.
 
         Args:
-            data: Dictionary of extracted paragraph data
+            document_component: Root document component
 
         Returns:
-            Paragraph model instance
+            Document model
         """
-        # Convert runs to TextRun models
+        paragraphs = []
+        body_component = None
+
+        # Find body component
+        for child in document_component.get_children():
+            if child.data.get("type") == "body":
+                body_component = child
+                break
+
+        if body_component is None:
+            return Document(paragraphs=[])
+
+        # Process paragraphs from body
+        for child in body_component.get_children():
+            if child.data.get("type") == "paragraph":
+                paragraph = self._component_to_paragraph(child)
+                paragraphs.append(paragraph)
+
+        return Document(paragraphs=paragraphs)
+
+    def _component_to_paragraph(self, paragraph_component) -> Paragraph:
+        """Convert paragraph component to Paragraph model."""
         runs = []
-        for run_data in data.get("runs", []):
-            run = TextRun(
-                text=run_data.get("text", ""),
-                bold=run_data.get("bold", False),
-                italic=run_data.get("italic", False),
-                underline=run_data.get("underline", False),
-                font_name=run_data.get("font_name"),
-                font_size=run_data.get("font_size"),
-                color=run_data.get("color"),
-            )
-            runs.append(run)
-
-        # Convert hyperlinks to Hyperlink models
         hyperlinks = []
-        for hl_data in data.get("hyperlinks", []):
-            hyperlink = Hyperlink(
-                text=hl_data.get("text", ""), target=hl_data.get("target")
-            )
-            hyperlinks.append(hyperlink)
+        full_text = []
 
-        # Create paragraph
-        paragraph = Paragraph(
-            text=data.get("text", ""),
+        for child in paragraph_component.get_children():
+            if child.data.get("type") == "run":
+                run = self._component_to_run(child)
+                runs.append(run)
+                if run.text:
+                    full_text.append(run.text)
+            elif child.data.get("type") == "hyperlink":
+                hyperlink = self._component_to_hyperlink(child)
+                hyperlinks.append(hyperlink)
+                if hyperlink.text:
+                    full_text.append(hyperlink.text)
+
+        return Paragraph(
+            text="".join(full_text),
             runs=runs,
-            alignment=data.get("alignment"),
-            style=data.get("style"),
-            heading_level=data.get("heading_level"),
+            alignment=paragraph_component.data.get("alignment"),
+            style=paragraph_component.data.get("style"),
+            heading_level=None,  # TODO: extract from style
             hyperlinks=hyperlinks,
         )
 
-        return paragraph
+    def _component_to_run(self, run_component) -> TextRun:
+        """Convert run component to TextRun model."""
+        text = ""
+        for child in run_component.get_children():
+            if child.data.get("type") == "text":
+                text = child.data.get("content", "")
+                break
 
-    def to_json(
-        self, document: Document, output_path: Optional[str] = None, indent: int = 2
-    ) -> str:
+        return TextRun(
+            text=text,
+            bold=run_component.data.get("bold") or False,
+            italic=run_component.data.get("italic") or False,
+            underline=run_component.data.get("underline") or False,
+            font_name=run_component.data.get("font_name"),
+            font_size=run_component.data.get("font_size"),
+            color=run_component.data.get("color"),
+        )
+
+    def _component_to_hyperlink(self, hyperlink_component) -> Hyperlink:
+        """Convert hyperlink component to Hyperlink model."""
+        text = ""
+        for child in hyperlink_component.get_children():
+            if child.data.get("type") == "run":
+                run = self._component_to_run(child)
+                text = run.text
+                break
+
+        return Hyperlink(text=text, target=hyperlink_component.data.get("target"))
+
+    def to_json(self, document: Document, output_path: Optional[str] = None, indent: int = 2) -> str:
         """
         Convert document to JSON string.
 
@@ -221,18 +229,23 @@ class DocumentBuilder:
         return json_str
 
 
-def parse_docx(extraction_dir: str, output_json: Optional[str] = None) -> Document:
+def parse_docx(
+    extraction_dir: str,
+    output_json: Optional[str] = None,
+    config: Optional[ExtractionConfig] = None
+) -> Document:
     """
-    Convenience function to parse a DOCX from an extracted directory.
+    Convenience function to parse a DOCX using Composite pattern.
 
     Args:
         extraction_dir: Path to the extracted DOCX directory
         output_json: Optional path to write JSON output
+        config: Extraction configuration (defaults to full extraction)
 
     Returns:
         Document model
     """
-    builder = DocumentBuilder(extraction_dir)
+    builder = DocumentBuilder(extraction_dir, config)
     document = builder.build()
 
     if output_json:
