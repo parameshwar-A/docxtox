@@ -3,6 +3,7 @@ import argparse
 from doctools.extract import extract_docx
 from parser import parse_docx, DocxParseError
 from config import ExtractionConfig, ExtractionMode, EXTRACTION_PROFILES
+from config_loader import load_config_from_file
 
 
 def main():
@@ -18,6 +19,10 @@ def main():
         "--extract-only",
         action="store_true",
         help="Only extract DOCX without parsing to JSON",
+    )
+    parser.add_argument(
+        "--config", "-c",
+        help="Path to YAML configuration file (overrides other options)"
     )
     
     # Extraction mode options
@@ -76,7 +81,15 @@ def main():
             # Build extraction configuration
             config = None
             
-            if args.profile:
+            # Load from config file if provided (overrides other options)
+            if args.config:
+                try:
+                    config = load_config_from_file(args.config)
+                    print(f"Using config file: {args.config}")
+                except (FileNotFoundError, ValueError) as e:
+                    print(f"Error loading config file: {e}")
+                    sys.exit(1)
+            elif args.profile:
                 config = EXTRACTION_PROFILES[args.profile]
                 print(f"Using profile: {args.profile}")
             elif args.mode:
@@ -91,8 +104,8 @@ def main():
                 config = ExtractionConfig(mode=mode_map[args.mode])
                 print(f"Using mode: {args.mode}")
             
-            # Apply additional options if config exists
-            if config:
+            # Apply additional options if config exists and not from config file
+            if config and not args.config:
                 if args.include_metadata:
                     config.include_metadata = True
                 if args.include_styles:

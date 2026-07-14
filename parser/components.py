@@ -113,14 +113,23 @@ class RunComponent(CompositeComponent):
         bold = False
         italic = False
         underline = False
+        strike = False
+        highlight = None
         font_name = None
         font_size = None
         color = None
         
-        if r_pr is not None and self.config and self.config.include_formatting:
+        # Always extract formatting from XML, apply config filtering later
+        if r_pr is not None:
             bold = find_element(r_pr, 'b') is not None
             italic = find_element(r_pr, 'i') is not None
             underline = find_element(r_pr, 'u') is not None
+            strike = find_element(r_pr, 'strike') is not None
+            
+            # Extract highlight color
+            highlight_elem = find_element(r_pr, 'highlight')
+            if highlight_elem is not None:
+                highlight = get_element_attribute(highlight_elem, 'val')
             
             r_fonts = find_element(r_pr, 'rFonts')
             if r_fonts is not None:
@@ -139,14 +148,27 @@ class RunComponent(CompositeComponent):
             if color_elem is not None:
                 color = get_element_attribute(color_elem, 'val')
         
+        # Apply config filtering - if config says don't include formatting, set to None
+        if self.config and not self.config.include_formatting:
+            bold = None
+            italic = None
+            underline = None
+            strike = None
+            highlight = None
+            font_name = None
+            font_size = None
+            color = None
+        
         self.data = {
             'type': 'run',
-            'bold': bold if self.config and self.config.include_formatting else None,
-            'italic': italic if self.config and self.config.include_formatting else None,
-            'underline': underline if self.config and self.config.include_formatting else None,
-            'font_name': font_name if self.config and self.config.include_formatting else None,
-            'font_size': font_size if self.config and self.config.include_formatting else None,
-            'color': color if self.config and self.config.include_formatting else None,
+            'bold': bold,
+            'italic': italic,
+            'underline': underline,
+            'strike': strike,
+            'highlight': highlight,
+            'font_name': font_name,
+            'font_size': font_size,
+            'color': color,
         }
         
         # Parse text

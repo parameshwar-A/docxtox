@@ -192,6 +192,8 @@ class DocumentBuilder:
             bold=run_component.data.get("bold") or False,
             italic=run_component.data.get("italic") or False,
             underline=run_component.data.get("underline") or False,
+            strike=run_component.data.get("strike") or False,
+            highlight=run_component.data.get("highlight"),
             font_name=run_component.data.get("font_name"),
             font_size=run_component.data.get("font_size"),
             color=run_component.data.get("color"),
@@ -208,9 +210,37 @@ class DocumentBuilder:
 
         return Hyperlink(text=text, target=hyperlink_component.data.get("target"))
 
+    def _remove_false_values(self, data: Any) -> Any:
+        """
+        Remove False values from nested dict/list structures for LLM token efficiency.
+        Keeps True values and removes False, None, and empty values.
+        
+        Args:
+            data: Data to clean (dict, list, or primitive)
+        
+        Returns:
+            Cleaned data with False values removed
+        """
+        if isinstance(data, dict):
+            return {
+                k: self._remove_false_values(v)
+                for k, v in data.items()
+                if v is not None and v is not False and v != [] and v != ""
+            }
+        elif isinstance(data, list):
+            return [
+                self._remove_false_values(item)
+                for item in data
+                if item is not None and item is not False
+            ]
+        else:
+            return data
+
     def to_json(self, document: Document, output_path: Optional[str] = None, indent: int = 2) -> str:
         """
-        Convert document to JSON string.
+        Convert document to JSON string, optimized for LLM token efficiency.
+        Excludes None, False, and empty values to reduce token count.
+        Includes schema definition at top level for LLM parsing.
 
         Args:
             document: Document model to convert
@@ -220,7 +250,24 @@ class DocumentBuilder:
         Returns:
             JSON string representation
         """
-        json_str = document.model_dump_json(indent=indent)
+        import json
+        
+        # Dump to dict with None values excluded
+        data_dict = document.model_dump(exclude_none=True)
+        
+        # Remove False values for LLM efficiency (but keep schema intact)
+        cleaned_data = self._remove_false_values(data_dict)
+        
+        # Ensure schema is always present and at the top
+        if 'schema' not in cleaned_data or not cleaned_data['schema']:
+            cleaned_data['schema'] = document.schema
+        
+        # Reorder to put schema first
+        schema = cleaned_data.pop('schema')
+        final_data = {'schema': schema, **cleaned_data}
+        
+        # Convert to JSON
+        json_str = json.dumps(final_data, indent=indent, ensure_ascii=False)
 
         if output_path:
             with open(output_path, "w", encoding="utf-8") as f:

@@ -10,6 +10,8 @@ class TextRun(BaseModel):
     bold: bool = Field(default=False, description="Whether the text is bold")
     italic: bool = Field(default=False, description="Whether the text is italic")
     underline: bool = Field(default=False, description="Whether the text is underlined")
+    strike: bool = Field(default=False, description="Whether the text has strikethrough")
+    highlight: Optional[str] = Field(default=None, description="Highlight color name or hex")
     font_name: Optional[str] = Field(default=None, description="Font family name")
     font_size: Optional[float] = Field(default=None, description="Font size in points")
     color: Optional[str] = Field(default=None, description="Font color as hex string")
@@ -34,6 +36,36 @@ class Paragraph(BaseModel):
 
 class Document(BaseModel):
     """Represents the complete document structure."""
+    schema: dict = Field(default_factory=lambda: {
+        "version": "1.0",
+        "description": "DOCX Parser Schema - Field definitions for LLM consumption",
+        "fields": {
+            "paragraph": {
+                "text": "Full text content of the paragraph",
+                "runs": "List of text runs with formatting",
+                "alignment": "Paragraph alignment (left, center, right, justify)",
+                "style": "Paragraph style reference",
+                "heading_level": "Heading level (1-9) if applicable",
+                "hyperlinks": "List of hyperlinks in the paragraph"
+            },
+            "run": {
+                "text": "Text content of the run",
+                "bold": "Whether text is bold",
+                "italic": "Whether text is italic",
+                "underline": "Whether text is underlined",
+                "strike": "Whether text has strikethrough",
+                "highlight": "Highlight color name or hex",
+                "font_name": "Font family name",
+                "font_size": "Font size in points",
+                "color": "Font color as hex string",
+                "style": "Style reference"
+            },
+            "hyperlink": {
+                "text": "Display text of the hyperlink",
+                "target": "Target URL or relationship ID"
+            }
+        }
+    }, description="Schema definition for LLM parsing")
     paragraphs: List[Paragraph] = Field(default_factory=list, description="List of paragraphs in the document")
     metadata: Optional[dict] = Field(default=None, description="Document metadata")
     

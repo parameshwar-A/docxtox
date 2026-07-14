@@ -1,0 +1,25 @@
+# DOCX Parser Configuration File
+# This file controls how the DOCX parser extracts content
+
+# Extraction mode: text_only, images_only, tables_only, text_images, text_tables, full, custom
+mode: full
+
+# Custom elements to extract (only used when mode is 'custom')
+# Example: ['p', 'r', 't', 'pic', 'tbl']
+custom_elements: []
+
+# Include document metadata in output
+include_metadata: false
+
+# Include style information in output
+include_styles: false
+
+# Include hyperlink information
+include_hyperlinks: true
+
+# Include text formatting (bold, italic, underline, font, size, color)
+include_formatting: true
+
+include_highlight: true
+
+include_strike: true
