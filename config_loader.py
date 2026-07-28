@@ -56,6 +56,7 @@ def load_config_from_file(config_path: str) -> ExtractionConfig:
         include_styles=config_data.get('include_styles', False),
         include_hyperlinks=config_data.get('include_hyperlinks', True),
         include_formatting=config_data.get('include_formatting', True),
+        minify=config_data.get('minify', False),
     )
     
     return config
@@ -75,6 +76,7 @@ def create_sample_config(output_path: str = "docx_parser_config.yaml") -> None:
         'include_styles': False,
         'include_hyperlinks': True,
         'include_formatting': True,
+        'minify': False,  # Minify JSON and HTML output
     }
     
     with open(output_path, 'w') as f:

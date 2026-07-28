@@ -26,6 +26,7 @@ class ExtractionConfig:
     include_styles: bool = False
     include_hyperlinks: bool = True
     include_formatting: bool = True
+    minify: bool = False  # Minify JSON and HTML output
     
     def __post_init__(self):
         """Validate and adjust configuration based on mode."""

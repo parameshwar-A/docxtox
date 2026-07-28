@@ -4,6 +4,7 @@ from doctools.extract import extract_docx
 from parser import parse_docx, DocxParseError
 from config import ExtractionConfig, ExtractionMode, EXTRACTION_PROFILES
 from config_loader import load_config_from_file
+from logger_config import setup_logger, get_logger
 
 
 def main():
@@ -23,6 +24,24 @@ def main():
     parser.add_argument(
         "--config", "-c",
         help="Path to YAML configuration file (overrides other options)"
+    )
+    parser.add_argument(
+        "--images-dir",
+        help="Directory to extract images to (optional)"
+    )
+    parser.add_argument(
+        "--tables-dir",
+        help="Directory to extract table HTML files to (optional)"
+    )
+    parser.add_argument(
+        "--minify",
+        action="store_true",
+        help="Minify JSON and HTML output to reduce size"
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Enable debug logging mode"
     )
     
     # Extraction mode options
@@ -61,6 +80,11 @@ def main():
     )
 
     args = parser.parse_args()
+    
+    # Setup logging
+    log_level = "DEBUG" if args.debug else "INFO"
+    logger = setup_logger("docx_parser", log_level)
+    logger.info(f"Starting DOCX parser with log level: {log_level}")
 
     try:
         # Step 1: Extract DOCX
@@ -114,9 +138,11 @@ def main():
                     config.include_formatting = False
                 if args.no_hyperlinks:
                     config.include_hyperlinks = False
+                if args.minify:
+                    config.minify = True
 
             try:
-                document = parse_docx(extraction_dir, json_output, config)
+                document = parse_docx(extraction_dir, json_output, config, args.images_dir, args.tables_dir)
 
                 if json_output:
                     print(f"✓ JSON output written to: {json_output}")

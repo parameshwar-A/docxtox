@@ -23,3 +23,6 @@ include_formatting: true
 include_highlight: true
 
 include_strike: true
+
+# Minify JSON and HTML output to reduce size and bandwidth
+minify: true

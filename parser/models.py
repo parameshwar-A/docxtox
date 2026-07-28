@@ -4,6 +4,19 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 
 
+class Bookmark(BaseModel):
+    """Represents a bookmark in the document."""
+    id: str = Field(description="Bookmark ID")
+    name: str = Field(description="Bookmark name")
+
+
+class TOCItem(BaseModel):
+    """Represents an item in the Table of Contents."""
+    text: str = Field(description="The display text of the TOC item")
+    level: int = Field(description="The indentation level (e.g., 1 for TOC1)")
+    target_bookmark: Optional[str] = Field(default=None, description="The internal bookmark this item links to")
+
+
 class TextRun(BaseModel):
     """Represents a text run with formatting properties."""
     text: str = Field(default="", description="The text content of the run")
@@ -22,31 +35,57 @@ class Hyperlink(BaseModel):
     """Represents a hyperlink within a paragraph."""
     text: str = Field(description="The display text of the hyperlink")
     target: Optional[str] = Field(default=None, description="The target URL or relationship ID")
+    anchor: Optional[str] = Field(default=None, description="The internal bookmark anchor")
+
+
+class Table(BaseModel):
+    """Represents a table in the document with HTML file reference."""
+    table_number: int = Field(description="Sequential table number in document")
+    html_path: str = Field(description="Path to extracted HTML file for the table")
+    rows_count: int = Field(description="Number of rows in the table")
+    columns_count: int = Field(description="Number of columns in the table")
+    style: Optional[str] = Field(default=None, description="Table style name")
+
+
+class Image(BaseModel):
+    """Represents an image embedded in the document."""
+    rel_id: str = Field(description="Relationship ID for the image")
+    original_path: str = Field(description="Original path in the DOCX structure")
+    extracted_path: Optional[str] = Field(default=None, description="Path to extracted image file")
+    width: Optional[int] = Field(default=None, description="Image width in EMU units")
+    height: Optional[int] = Field(default=None, description="Image height in EMU units")
+    alt_text: Optional[str] = Field(default=None, description="Alternative text for the image")
 
 
 class Paragraph(BaseModel):
     """Represents a paragraph with its runs and properties."""
     text: str = Field(default="", description="The full text content of the paragraph")
     runs: List[TextRun] = Field(default_factory=list, description="List of text runs in the paragraph")
+    default_run_formatting: Optional[dict] = Field(default=None, description="Common formatting applied to runs in this paragraph to save tokens")
+    images: List[Image] = Field(default_factory=list, description="Images embedded in the paragraph")
     alignment: Optional[str] = Field(default=None, description="Paragraph alignment (left, center, right, justify)")
     style: Optional[str] = Field(default=None, description="Paragraph style reference")
     heading_level: Optional[int] = Field(default=None, description="Heading level if this is a heading (1-9)")
     hyperlinks: List[Hyperlink] = Field(default_factory=list, description="Hyperlinks in the paragraph")
+    bookmarks: List[Bookmark] = Field(default_factory=list, description="Bookmarks within this paragraph")
 
 
 class Document(BaseModel):
     """Represents the complete document structure."""
-    schema: dict = Field(default_factory=lambda: {
+    doc_schema: dict = Field(default_factory=lambda: {
         "version": "1.0",
         "description": "DOCX Parser Schema - Field definitions for LLM consumption",
         "fields": {
             "paragraph": {
                 "text": "Full text content of the paragraph",
                 "runs": "List of text runs with formatting",
+                "default_run_formatting": "Common formatting applied to runs (runs inherit these unless overridden)",
+                "images": "List of images embedded in the paragraph",
                 "alignment": "Paragraph alignment (left, center, right, justify)",
                 "style": "Paragraph style reference",
                 "heading_level": "Heading level (1-9) if applicable",
-                "hyperlinks": "List of hyperlinks in the paragraph"
+                "hyperlinks": "List of hyperlinks in the paragraph",
+                "bookmarks": "List of bookmarks within this paragraph"
             },
             "run": {
                 "text": "Text content of the run",
@@ -60,13 +99,40 @@ class Document(BaseModel):
                 "color": "Font color as hex string",
                 "style": "Style reference"
             },
+            "image": {
+                "rel_id": "Relationship ID for the image",
+                "original_path": "Original path in the DOCX structure",
+                "extracted_path": "Path to extracted image file",
+                "width": "Image width in EMU units",
+                "height": "Image height in EMU units",
+                "alt_text": "Alternative text for the image"
+            },
             "hyperlink": {
                 "text": "Display text of the hyperlink",
-                "target": "Target URL or relationship ID"
+                "target": "Target URL or relationship ID",
+                "anchor": "Internal bookmark anchor"
+            },
+            "bookmark": {
+                "id": "Bookmark ID",
+                "name": "Bookmark name"
+            },
+            "toc_item": {
+                "text": "Display text of the TOC entry",
+                "level": "Indentation level (e.g., 1 for TOC1)",
+                "target_bookmark": "Target bookmark name"
+            },
+            "table": {
+                "table_number": "Sequential table number in document",
+                "html_path": "Path to extracted HTML file for the table",
+                "rows_count": "Number of rows in the table",
+                "columns_count": "Number of columns in the table",
+                "style": "Table style name"
             }
         }
     }, description="Schema definition for LLM parsing")
     paragraphs: List[Paragraph] = Field(default_factory=list, description="List of paragraphs in the document")
+    tables: List[Table] = Field(default_factory=list, description="List of tables in the document")
+    toc: List[TOCItem] = Field(default_factory=list, description="Table of contents items")
     metadata: Optional[dict] = Field(default=None, description="Document metadata")
     
     class Config:
