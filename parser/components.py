@@ -277,6 +277,25 @@ class RunComponent(CompositeComponent):
         drawing = find_element(element, 'drawing')
         if drawing is not None:
             logger.debug("Found drawing element, looking for images")
+            
+            # Extract wrap metadata
+            wrap_mode = "inline"
+            
+            # Find anchor or inline
+            anchor = None
+            for child in drawing:
+                if strip_namespace(child.tag) == 'anchor':
+                    anchor = child
+                    break
+                    
+            if anchor is not None:
+                wrap_mode = "anchor"  # fallback
+                for child in anchor:
+                    tag = strip_namespace(child.tag)
+                    if tag.startswith('wrap'):
+                        wrap_mode = tag
+                        break
+                        
             # Look for pic element within drawing
             for child in drawing.iter():
                 tag = strip_namespace(child.tag)
@@ -285,6 +304,7 @@ class RunComponent(CompositeComponent):
                     from .components import ImageComponent
                     component = ImageComponent(self.config)
                     component.parse(child, context)
+                    component.data['wrap_mode'] = wrap_mode
                     self.add_child(component)
                     break
 

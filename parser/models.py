@@ -60,6 +60,7 @@ class Image(BaseModel):
     width: Optional[int] = Field(default=None, description="Image width in EMU units")
     height: Optional[int] = Field(default=None, description="Image height in EMU units")
     alt_text: Optional[str] = Field(default=None, description="Alternative text for the image")
+    wrap_mode: Optional[str] = Field(default=None, description="Wrap mode for the image (e.g. inline, wrapSquare, wrapTight)")
 
 
 class Paragraph(BaseModel):
@@ -112,7 +113,8 @@ class Document(BaseModel):
                 "extracted_path": "Path to extracted image file",
                 "width": "Image width in EMU units",
                 "height": "Image height in EMU units",
-                "alt_text": "Alternative text for the image"
+                "alt_text": "Alternative text for the image",
+                "wrap_mode": "Wrap mode for the image"
             },
             "hyperlink": {
                 "text": "Display text of the hyperlink",

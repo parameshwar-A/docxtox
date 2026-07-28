@@ -464,6 +464,7 @@ class DocumentBuilder:
             width=image_component.data.get("width"),
             height=image_component.data.get("height"),
             alt_text=image_component.data.get("alt_text"),
+            wrap_mode=image_component.data.get("wrap_mode"),
         )
 
     def _component_to_table(self, table_component) -> Table:
