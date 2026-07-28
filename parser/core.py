@@ -5,7 +5,7 @@ import html
 from typing import Dict, Any, Optional
 from pathlib import Path
 
-from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem
+from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem, BreakItem
 from .exceptions import InvalidStructureError, ExtractionError
 from doctools.xml_helpers import find_element
 from config import ExtractionConfig, ExtractionMode
@@ -303,6 +303,7 @@ class DocumentBuilder:
         images = []
         hyperlinks = []
         full_text = []
+        breaks = []
 
         # Recursive exploration function
         def explore_component(component, data):
@@ -331,6 +332,11 @@ class DocumentBuilder:
                 hyperlinks.append(hyperlink)
                 # DO NOT append hyperlink.text to full_text, because its child runs will be explored
                 # and their text will be appended automatically!
+                
+            elif child_type == "break":
+                break_type = component.data.get("break_type")
+                if break_type in ["page", "column"]:
+                    breaks.append(BreakItem(break_type=break_type))
 
         # Recursively explore all children
         self._explore_component_tree(paragraph_component, explore_component, None)
@@ -338,6 +344,11 @@ class DocumentBuilder:
         # Extract bookmarks
         bookmarks_data = paragraph_component.data.get("bookmarks", [])
         bookmarks = [Bookmark(id=b['id'], name=b['name']) for b in bookmarks_data]
+
+        # Extract paragraph-level section break
+        section_break = paragraph_component.data.get("section_break")
+        if section_break:
+            breaks.append(BreakItem(break_type=section_break))
 
         # Optimize run formatting
         default_run_formatting = None
@@ -391,6 +402,7 @@ class DocumentBuilder:
             heading_level=None,  # TODO: extract from style
             hyperlinks=hyperlinks,
             bookmarks=bookmarks,
+            breaks=breaks,
         )
 
     def _component_to_run(self, run_component) -> TextRun:

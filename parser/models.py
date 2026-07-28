@@ -10,6 +10,11 @@ class Bookmark(BaseModel):
     name: str = Field(description="Bookmark name")
 
 
+class BreakItem(BaseModel):
+    """Represents a document break (page, column, section)."""
+    break_type: str = Field(description="The type of break: 'page', 'column', or section break types like 'nextPage', 'evenPage', etc.")
+
+
 class TOCItem(BaseModel):
     """Represents an item in the Table of Contents."""
     text: str = Field(description="The display text of the TOC item")
@@ -68,6 +73,7 @@ class Paragraph(BaseModel):
     heading_level: Optional[int] = Field(default=None, description="Heading level if this is a heading (1-9)")
     hyperlinks: List[Hyperlink] = Field(default_factory=list, description="Hyperlinks in the paragraph")
     bookmarks: List[Bookmark] = Field(default_factory=list, description="Bookmarks within this paragraph")
+    breaks: List[BreakItem] = Field(default_factory=list, description="Page or section breaks associated with this paragraph")
 
 
 class Document(BaseModel):
@@ -85,7 +91,8 @@ class Document(BaseModel):
                 "style": "Paragraph style reference",
                 "heading_level": "Heading level (1-9) if applicable",
                 "hyperlinks": "List of hyperlinks in the paragraph",
-                "bookmarks": "List of bookmarks within this paragraph"
+                "bookmarks": "List of bookmarks within this paragraph",
+                "breaks": "List of page or section breaks associated with this paragraph"
             },
             "run": {
                 "text": "Text content of the run",
@@ -115,6 +122,9 @@ class Document(BaseModel):
             "bookmark": {
                 "id": "Bookmark ID",
                 "name": "Bookmark name"
+            },
+            "break_item": {
+                "break_type": "The type of break: 'page', 'column', 'nextPage', 'evenPage', etc."
             },
             "toc_item": {
                 "text": "Display text of the TOC entry",

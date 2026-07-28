@@ -109,14 +109,23 @@ class ParagraphComponent(CompositeComponent):
             p_style = find_element(p_pr, 'pStyle')
             if p_style is not None:
                 style = get_element_attribute(p_style, 'val')
+                
+            sect_pr = find_element(p_pr, 'sectPr')
+            if sect_pr is not None:
+                type_elem = find_element(sect_pr, 'type')
+                if type_elem is not None:
+                    section_break = get_element_attribute(type_elem, 'val')
+                else:
+                    section_break = 'nextPage'
         
         self.data = {
             'type': 'paragraph',
             'alignment': alignment,
             'style': style,
+            'section_break': section_break if 'section_break' in locals() else None
         }
         
-        logger.debug(f"Paragraph properties - alignment: {alignment}, style: {style}")
+        logger.debug(f"Paragraph properties - alignment: {alignment}, style: {style}, section_break: {self.data['section_break']}")
         
         # Parse runs and other inline elements
         def process_inline(elem):
@@ -243,7 +252,7 @@ class RunComponent(CompositeComponent):
             'color': color,
         }
         
-        # Parse text and tabs in order
+        # Parse text, tabs, and breaks in order
         for child in element:
             tag = strip_namespace(child.tag)
             if tag == 't':
@@ -257,6 +266,11 @@ class RunComponent(CompositeComponent):
                 elem = ET.Element('t')
                 elem.text = '\t'
                 component.parse(elem, context)
+                self.add_child(component)
+            elif tag == 'br':
+                from .components import BreakComponent
+                component = BreakComponent(self.config)
+                component.parse(child, context)
                 self.add_child(component)
         
         # Parse drawing elements (images)
@@ -283,6 +297,18 @@ class TextComponent(LeafComponent):
         self.data = {
             'type': 'text',
             'content': element.text or ''
+        }
+
+
+class BreakComponent(LeafComponent):
+    """Leaf component for document breaks."""
+    
+    def parse(self, element: ET.Element, context: Dict[str, Any]) -> None:
+        """Parse break element."""
+        br_type = get_element_attribute(element, 'type') or 'textWrapping'
+        self.data = {
+            'type': 'break',
+            'break_type': br_type
         }
 
 
