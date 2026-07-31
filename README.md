@@ -15,6 +15,7 @@ A powerful Python-based DOCX parser that extracts structured content from Word d
 - **TOC Extraction**: Extract table of contents with bookmark references
 - **Bookmark Support**: Extract document bookmarks
 - **Break Detection**: Identify page, column, and section breaks
+- **Header/Footer Extraction**: Extract document headers and footers with field instructions
 - **Configurable Output**: Multiple extraction modes and profiles
 - **Minification**: Optional JSON and HTML minification for reduced size
 
@@ -22,8 +23,10 @@ A powerful Python-based DOCX parser that extracts structured content from Word d
 - **Simple Text Extraction**: Extract plain text without JSON overhead
 - **Markdown Export**: Convert documents to Markdown format
 - **Interactive Heading Extraction**: Select and extract content under specific headings
+- **All Headings Extraction**: Extract all headings with proper indentation
 - **TOC Extraction**: Extract table of contents in multiple formats
 - **Interactive Table Extraction**: Select and extract specific tables
+- **Header/Footer Extraction**: Extract headers and footers with field instructions
 - **Smart Input Handling**: Accepts both DOCX and JSON files (no re-extraction)
 
 ## Installation
@@ -188,6 +191,9 @@ uv run python docx_util.py document.docx markdown
 
 #### Interactive Heading Extraction
 ```bash
+# Extract all headings
+uv run python docx_util.py document.docx heading --all --output headings.txt
+
 # Interactive heading selection
 uv run python docx_util.py document.docx heading --output section.txt
 
@@ -234,6 +240,35 @@ uv run python docx_util.py document.docx table --output table.html
 uv run python docx_util.py document.docx table --index 2 --output table.html
 ```
 
+#### Header/Footer Extraction
+```bash
+# Extract all headers and footers
+uv run python docx_util.py document.docx header-footer --all --output headers_footers.txt
+
+# Extract only headers
+uv run python docx_util.py document.docx header-footer --type header --all --output headers.txt
+
+# Extract only footers
+uv run python docx_util.py document.docx header-footer --type footer --all --output footers.txt
+
+# Interactive header selection
+uv run python docx_util.py document.docx header-footer --type header --output header.txt
+
+# Shows menu:
+# Found 2 headers:
+# 1. Header (default) - 2 paragraphs, 1 fields
+#    Page number position: top
+# 2. Header (first) - 1 paragraphs, 1 fields
+# Select header by index:
+# > 1
+
+# Direct header selection by index
+uv run python docx_util.py document.docx header-footer --type header --index 1 --output header.txt
+
+# Direct footer selection by index
+uv run python docx_util.py document.docx header-footer --type footer --index 1 --output footer.txt
+```
+
 ### Programmatic Usage
 
 ```python
@@ -243,10 +278,16 @@ from utils import (
     extract_markdown,
     list_headings,
     extract_heading_by_index,
+    extract_all_headings,
     extract_toc_text,
     extract_toc_markdown,
     list_tables,
-    extract_table_by_index
+    extract_table_by_index,
+    list_headers_footers,
+    extract_header_footer_by_index,
+    extract_all_headers_footers,
+    extract_all_headers,
+    extract_all_footers
 )
 
 # Load document (handles both JSON and DOCX)
@@ -265,6 +306,10 @@ headings = list_headings(document)
 for heading in headings:
     print(f"{heading['index']}. H{heading['level']}: {heading['text']}")
 
+# Extract all headings
+all_headings = extract_all_headings(document, output_file="headings.txt")
+print(all_headings)
+
 # Extract content under specific heading
 content = extract_heading_by_index(document, heading_index=1, output_file="section.txt")
 print(content)
@@ -280,6 +325,31 @@ for table in tables:
 
 # Extract specific table
 table_html = extract_table_by_index(document, table_index=1, output_file="table.html")
+
+# List headers and footers
+hf_list = list_headers_footers(document)
+print(f"Headers: {len(hf_list['headers'])}")
+print(f"Footers: {len(hf_list['footers'])}")
+
+# Extract all headers and footers
+all_hf = extract_all_headers_footers(document, output_file="all_hf.txt")
+print(all_hf)
+
+# Extract only headers
+all_headers = extract_all_headers(document, output_file="headers.txt")
+print(all_headers)
+
+# Extract only footers
+all_footers = extract_all_footers(document, output_file="footers.txt")
+print(all_footers)
+
+# Extract specific header
+header = extract_header_footer_by_index(document, hf_type="header", index=1, output_file="header.txt")
+print(header)
+
+# Extract specific footer
+footer = extract_header_footer_by_index(document, hf_type="footer", index=1, output_file="footer.txt")
+print(footer)
 ```
 
 ## Configuration
@@ -390,6 +460,48 @@ The parser generates structured JSON with the following structure:
       "text": "Introduction",
       "level": 1,
       "target_bookmark": "_Toc123456"
+    }
+  ],
+  "headers": [
+    {
+      "type": "header",
+      "subtype": "default",
+      "rel_id": "rId6",
+      "paragraphs": [
+        {
+          "text": "Header text",
+          "style": "Header"
+        }
+      ],
+      "fields": [
+        {
+          "field_type": "PAGE",
+          "instruction": "PAGE   \\* MERGEFORMAT",
+          "format": "MERGEFORMAT"
+        }
+      ],
+      "page_number_position": "top"
+    }
+  ],
+  "footers": [
+    {
+      "type": "footer",
+      "subtype": "default",
+      "rel_id": "rId7",
+      "paragraphs": [
+        {
+          "text": "Footer text",
+          "style": "Footer"
+        }
+      ],
+      "fields": [
+        {
+          "field_type": "PAGE",
+          "instruction": "PAGE   \\* MERGEFORMAT",
+          "format": "MERGEFORMAT"
+        }
+      ],
+      "page_number_position": "bottom"
     }
   ],
   "metadata": {

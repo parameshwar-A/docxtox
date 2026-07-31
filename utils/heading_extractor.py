@@ -110,3 +110,35 @@ def extract_heading_by_index(document: Document, heading_index: int, output_file
             f.write(content)
     
     return content
+
+
+def extract_all_headings(document: Document, output_file: Optional[str] = None) -> str:
+    """
+    Extract all headings from the document.
+    
+    Args:
+        document: Parsed Document model
+        output_file: Optional path to write text file
+        
+    Returns:
+        All headings formatted with their levels
+    """
+    headings = list_headings(document)
+    
+    if not headings:
+        result = "No headings found in document."
+    else:
+        lines = []
+        for heading in headings:
+            indent = "  " * (heading['level'] - 1)
+            lines.append(f"{indent}H{heading['level']}: {heading['text']}")
+        
+        result = "\n".join(lines)
+    
+    if output_file:
+        output_path = Path(output_file)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, 'w', encoding='utf-8') as f:
+            f.write(result)
+    
+    return result
