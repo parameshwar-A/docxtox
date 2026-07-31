@@ -77,9 +77,27 @@ class Paragraph(BaseModel):
     breaks: List[BreakItem] = Field(default_factory=list, description="Page or section breaks associated with this paragraph")
 
 
+class FieldInstruction(BaseModel):
+    """Represents a field instruction (e.g., page number, date)."""
+    field_type: Optional[str] = Field(default=None, description="Type of field (e.g., 'PAGE', 'DATE', 'PAGEREF')")
+    instruction: Optional[str] = Field(default=None, description="Field instruction text")
+    value: Optional[str] = Field(default=None, description="Computed field value")
+    format: Optional[str] = Field(default=None, description="Field format (e.g., 'MERGEFORMAT')")
+
+
+class HeaderFooter(BaseModel):
+    """Represents a header or footer in the document."""
+    type: str = Field(description="Type: 'header' or 'footer'")
+    subtype: Optional[str] = Field(default=None, description="Subtype: 'default', 'first', or 'even'")
+    rel_id: str = Field(description="Relationship ID for this header/footer")
+    paragraphs: List[Paragraph] = Field(default_factory=list, description="Paragraphs in the header/footer")
+    fields: List[FieldInstruction] = Field(default_factory=list, description="Field instructions (page numbers, etc.)")
+    page_number_position: Optional[str] = Field(default=None, description="Page number position if present (e.g., 'top', 'bottom')")
+
+
 class Document(BaseModel):
     """Represents the complete document structure."""
-    doc_schema: dict = Field(default_factory=lambda: {
+    doc_schema: Optional[dict] = Field(default_factory=lambda: {
         "version": "1.0",
         "description": "DOCX Parser Schema - Field definitions for LLM consumption",
         "fields": {
@@ -139,23 +157,26 @@ class Document(BaseModel):
                 "rows_count": "Number of rows in the table",
                 "columns_count": "Number of columns in the table",
                 "style": "Table style name"
+            },
+            "field_instruction": {
+                "field_type": "Type of field (e.g., 'PAGE', 'DATE', 'PAGEREF')",
+                "instruction": "Field instruction text",
+                "value": "Computed field value",
+                "format": "Field format (e.g., 'MERGEFORMAT')"
+            },
+            "header_footer": {
+                "type": "Type: 'header' or 'footer'",
+                "subtype": "Subtype: 'default', 'first', or 'even'",
+                "rel_id": "Relationship ID for this header/footer",
+                "paragraphs": "Paragraphs in the header/footer",
+                "fields": "Field instructions (page numbers, etc.)",
+                "page_number_position": "Page number position if present (e.g., 'top', 'bottom')"
             }
         }
     }, description="Schema definition for LLM parsing")
     paragraphs: List[Paragraph] = Field(default_factory=list, description="List of paragraphs in the document")
     tables: List[Table] = Field(default_factory=list, description="List of tables in the document")
     toc: List[TOCItem] = Field(default_factory=list, description="Table of contents items")
+    headers: List[HeaderFooter] = Field(default_factory=list, description="Document headers")
+    footers: List[HeaderFooter] = Field(default_factory=list, description="Document footers")
     metadata: Optional[dict] = Field(default=None, description="Document metadata")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "paragraphs": [
-                    {
-                        "text": "Hello World",
-                        "runs": [{"text": "Hello World", "bold": False}],
-                        "alignment": "left"
-                    }
-                ]
-            }
-        }

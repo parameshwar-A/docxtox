@@ -2,10 +2,10 @@
 
 import xml.etree.ElementTree as ET
 import html
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 from pathlib import Path
 
-from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem, BreakItem
+from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem, BreakItem, HeaderFooter, FieldInstruction
 from .exceptions import InvalidStructureError, ExtractionError
 from doctools.xml_helpers import find_element
 from config import ExtractionConfig, ExtractionMode
@@ -147,6 +147,11 @@ class DocumentBuilder:
 
             # Convert composite tree to Pydantic models
             document = self._composite_to_document(document_component, rels_manifest)
+            
+            # Parse headers and footers
+            headers, footers = self._parse_headers_footers(root, rels_manifest, context)
+            document.headers = headers
+            document.footers = footers
             
             self.logger.info(f"Document parsing completed. Found {len(document.paragraphs)} paragraphs, {len(document.tables)} tables")
 
@@ -669,6 +674,142 @@ class DocumentBuilder:
         else:
             return data
 
+    def _parse_headers_footers(self, root: ET.Element, rels_manifest: Dict[str, Dict[str, str]], context: Dict[str, Any]) -> Tuple[list[HeaderFooter], list[HeaderFooter]]:
+        """
+        Parse headers and footers from document section properties.
+        
+        Args:
+            root: XML root element of document.xml
+            rels_manifest: Relationships manifest
+            context: Parsing context
+            
+        Returns:
+            Tuple of (headers, footers) lists
+        """
+        headers = []
+        footers = []
+        
+        try:
+            # Find section properties which contain header/footer references
+            from doctools.xml_helpers import strip_namespace
+            
+            for elem in root.iter():
+                tag = strip_namespace(elem.tag)
+                
+                if tag == 'sectPr':
+                    # Look for header references
+                    for child in elem:
+                        child_tag = strip_namespace(child.tag)
+                        if child_tag == 'headerReference':
+                            r_id = child.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
+                            header_type = child.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}type', 'default')
+                            
+                            if r_id and r_id in rels_manifest:
+                                header_target = rels_manifest[r_id]['Target']
+                                header = self._parse_header_footer_file(header_target, r_id, 'header', header_type, context, rels_manifest)
+                                if header:
+                                    headers.append(header)
+                        
+                        elif child_tag == 'footerReference':
+                            r_id = child.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
+                            footer_type = child.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}type', 'default')
+                            
+                            if r_id and r_id in rels_manifest:
+                                footer_target = rels_manifest[r_id]['Target']
+                                footer = self._parse_header_footer_file(footer_target, r_id, 'footer', footer_type, context, rels_manifest)
+                                if footer:
+                                    footers.append(footer)
+            
+            self.logger.info(f"Parsed {len(headers)} headers and {len(footers)} footers")
+            
+        except Exception as e:
+            self.logger.error(f"Failed to parse headers/footers: {e}")
+        
+        return headers, footers
+    
+    def _parse_header_footer_file(self, target: str, rel_id: str, hf_type: str, hf_subtype: str, context: Dict[str, Any], rels_manifest: Dict[str, Dict[str, str]]) -> Optional[HeaderFooter]:
+        """
+        Parse a single header or footer XML file.
+        
+        Args:
+            target: Target path from relationships
+            rel_id: Relationship ID
+            hf_type: 'header' or 'footer'
+            hf_subtype: Header/footer type (default, first, even)
+            context: Parsing context
+            
+        Returns:
+            HeaderFooter model or None if parsing fails
+        """
+        try:
+            # Construct full path to header/footer file
+            hf_path = self.extraction_dir / "word" / target
+            
+            if not hf_path.exists():
+                self.logger.warning(f"Header/footer file not found: {hf_path}")
+                return None
+            
+            self.logger.debug(f"Parsing {hf_type} from: {hf_path}")
+            
+            # Parse the header/footer XML
+            tree = ET.parse(str(hf_path))
+            root = tree.getroot()
+            
+            # Parse paragraphs and fields
+            paragraphs = []
+            fields = []
+            page_number_position = None
+            
+            from doctools.xml_helpers import strip_namespace, find_element
+            
+            for elem in root.iter():
+                tag = strip_namespace(elem.tag)
+                
+                if tag == 'p':
+                    # Parse paragraph using existing component system
+                    from .components import ParagraphComponent
+                    para_component = ParagraphComponent(self.config)
+                    para_component.parse(elem, context)
+                    paragraph = self._component_to_paragraph(para_component, rels_manifest)
+                    if paragraph.text.strip():
+                        paragraphs.append(paragraph)
+                
+                elif tag == 'instrText':
+                    # Field instruction text (e.g., "PAGE \\* MERGEFORMAT")
+                    instruction = elem.text
+                    if instruction:
+                        # Parse field type from instruction
+                        field_type = None
+                        if 'PAGE' in instruction:
+                            field_type = 'PAGE'
+                            page_number_position = 'top' if hf_type == 'header' else 'bottom'
+                        elif 'DATE' in instruction:
+                            field_type = 'DATE'
+                        elif 'PAGEREF' in instruction:
+                            field_type = 'PAGEREF'
+                        
+                        # Check for MERGEFORMAT
+                        format_type = 'MERGEFORMAT' if 'MERGEFORMAT' in instruction else None
+                        
+                        fields.append(FieldInstruction(
+                            field_type=field_type,
+                            instruction=instruction.strip(),
+                            format=format_type
+                        ))
+            
+            return HeaderFooter(
+                type=hf_type,
+                subtype=hf_subtype,
+                rel_id=rel_id,
+                paragraphs=paragraphs,
+                fields=fields,
+                page_number_position=page_number_position
+            )
+            
+        except Exception as e:
+            self.logger.error(f"Failed to parse {hf_type} file {target}: {e}")
+            return None
+
     def to_json(self, document: Document, output_path: Optional[str] = None, indent: int = 2) -> str:
         """
         Convert document to JSON string, optimized for LLM token efficiency.
@@ -691,7 +832,7 @@ class DocumentBuilder:
         # Dump to dict with None values excluded
         data_dict = document.model_dump(exclude_none=True)
         
-        # Remove False values for LLM efficiency (but keep schema intact)
+        # Remove False values for LLM efficiency
         cleaned_data = self._remove_false_values(data_dict)
         
         # Ensure schema is always present and at the top
