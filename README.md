@@ -53,6 +53,30 @@ pip install docxtox
 
 ### CLI Tools
 
+#### Running the CLI Tools
+
+You have three options to run the CLI tools:
+
+**Option 1: Using uv run (recommended for development)**
+```bash
+uv run docxtox-parse document.docx --json output.json
+uv run docxtox-util document.docx text
+```
+
+**Option 2: Activate virtual environment first**
+```bash
+source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+docxtox-parse document.docx --json output.json
+docxtox-util document.docx text
+```
+
+**Option 3: Install globally**
+```bash
+pip install -e .
+docxtox-parse document.docx --json output.json
+docxtox-util document.docx text
+```
+
 #### Main Parser (`docxtox-parse`)
 ```bash
 # Extract DOCX to JSON
