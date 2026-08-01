@@ -1,10 +1,18 @@
 [project]
-name = "01-docx-parser"
+name = "docxtox"
 version = "0.1.0"
-description = "Add your description here"
+description = "A powerful DOCX parser and extraction tool for structured content extraction"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.8"
 dependencies = [
     "pydantic>=2.0.0",
     "pyyaml>=6.0",
 ]
+
+[project.scripts]
+docxtox-parse = "docxtox.cli.parse:main"
+docxtox-util = "docxtox.cli.util:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

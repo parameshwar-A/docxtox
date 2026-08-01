@@ -2,10 +2,10 @@
 
 from typing import Dict, Any
 from xml.etree import ElementTree as ET
-from doctools.xml_helpers import find_elements, find_element, strip_namespace, get_element_attribute
-from config import ExtractionConfig
+from docxtox.doctools.xml_helpers import find_elements, find_element, strip_namespace, get_element_attribute
+from docxtox.config import ExtractionConfig
 from .composite import CompositeComponent, LeafComponent
-from logger_config import get_logger
+from docxtox.logger_config import get_logger
 
 
 class DocumentComponent(CompositeComponent):

@@ -2,7 +2,7 @@
 
 from typing import Optional
 from pathlib import Path
-from parser.models import Document
+from docxtox.parser.models import Document
 
 
 def extract_text(document: Document, output_file: Optional[str] = None) -> str:

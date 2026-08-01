@@ -7,10 +7,10 @@ from pathlib import Path
 
 from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem, BreakItem, HeaderFooter, FieldInstruction
 from .exceptions import InvalidStructureError, ExtractionError
-from doctools.xml_helpers import find_element
-from config import ExtractionConfig, ExtractionMode
+from docxtox.doctools.xml_helpers import find_element
+from docxtox.config import ExtractionConfig, ExtractionMode
 from .components import DocumentComponent
-from logger_config import get_logger
+from docxtox.logger_config import get_logger
 
 
 class DocumentBuilder:
@@ -101,7 +101,7 @@ class DocumentBuilder:
             tree = ET.parse(str(self.styles_path))
             root = tree.getroot()
 
-            from doctools.xml_helpers import find_elements
+            from docxtox.doctools.xml_helpers import find_elements
             for style in find_elements(root, "style"):
                 style_id = style.get("styleId")
                 if style_id:
@@ -691,7 +691,7 @@ class DocumentBuilder:
         
         try:
             # Find section properties which contain header/footer references
-            from doctools.xml_helpers import strip_namespace
+            from docxtox.doctools.xml_helpers import strip_namespace
             
             for elem in root.iter():
                 tag = strip_namespace(elem.tag)
@@ -760,7 +760,7 @@ class DocumentBuilder:
             fields = []
             page_number_position = None
             
-            from doctools.xml_helpers import strip_namespace, find_element
+            from docxtox.doctools.xml_helpers import strip_namespace, find_element
             
             for elem in root.iter():
                 tag = strip_namespace(elem.tag)

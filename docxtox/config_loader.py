@@ -3,7 +3,7 @@
 import yaml
 from pathlib import Path
 from typing import Optional
-from config import ExtractionConfig, ExtractionMode
+from docxtox.config import ExtractionConfig, ExtractionMode
 
 
 def load_config_from_file(config_path: str) -> ExtractionConfig:

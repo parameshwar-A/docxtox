@@ -5,7 +5,7 @@ import tempfile
 import subprocess
 from pathlib import Path
 from typing import Optional
-from parser.models import Document
+from docxtox.parser.models import Document
 
 
 def load_document(input_file: str) -> Document:
@@ -47,7 +47,7 @@ def load_document(input_file: str) -> Document:
             
             try:
                 result = subprocess.run(
-                    ['uv', 'run', 'python', 'main.py', str(input_path), '--json', str(json_output)],
+                    ['uv', 'run', 'python', 'docxtox-parse', str(input_path), '--json', str(json_output)],
                     capture_output=True,
                     text=True,
                     check=True

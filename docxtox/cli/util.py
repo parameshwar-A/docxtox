@@ -2,7 +2,7 @@
 
 import sys
 import argparse
-from utils import (
+from docxtox.utils import (
     load_document,
     extract_text,
     extract_markdown,
@@ -28,40 +28,40 @@ def main():
         epilog="""
 Examples:
   # Extract plain text from DOCX
-  python docx_util.py document.docx text --output output.txt
+  docxtox-util document.docx text --output output.txt
   
   # Extract plain text from existing JSON (no re-extraction)
-  python docx_util.py document.json text --output output.txt
+  docxtox-util document.json text --output output.txt
   
   # Extract as markdown from DOCX
-  python docx_util.py document.docx markdown --output output.md
+  docxtox-util document.docx markdown --output output.md
   
   # Interactive heading extraction from JSON
-  python docx_util.py document.json heading --output section.txt
+  docxtox-util document.json heading --output section.txt
   
   # Extract TOC from DOCX
-  python docx_util.py document.docx toc --format markdown --output toc.md
+  docxtox-util document.docx toc --format markdown --output toc.md
   
   # Interactive table extraction from JSON
-  python docx_util.py document.json table --output table.html
+  docxtox-util document.json table --output table.html
   
   # Extract all headings from DOCX
-  python docx_util.py document.docx heading --all --output headings.txt
+  docxtox-util document.docx heading --all --output headings.txt
   
   # Extract all headers and footers from DOCX
-  python docx_util.py document.docx header-footer --all --output headers_footers.txt
+  docxtox-util document.docx header-footer --all --output headers_footers.txt
   
   # Extract all headers only from JSON
-  python docx_util.py document.json header-footer --type header --all --output headers.txt
+  docxtox-util document.json header-footer --type header --all --output headers.txt
   
   # Extract all footers only from JSON
-  python docx_util.py document.json header-footer --type footer --all --output footers.txt
+  docxtox-util document.json header-footer --type footer --all --output footers.txt
   
   # Interactive header extraction from JSON
-  python docx_util.py document.json header-footer --type header --output header.txt
+  docxtox-util document.json header-footer --type header --output header.txt
   
   # Extract specific footer by index
-  python docx_util.py document.json header-footer --type footer --index 1 --output footer.txt
+  docxtox-util document.json header-footer --type footer --index 1 --output footer.txt
         """
     )
     

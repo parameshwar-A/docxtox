@@ -2,7 +2,7 @@
 
 from typing import Optional, List
 from pathlib import Path
-from parser.models import Document, TOCItem
+from docxtox.parser.models import Document, TOCItem
 
 
 def extract_toc_text(document: Document, output_file: Optional[str] = None) -> str:

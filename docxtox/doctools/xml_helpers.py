@@ -2,7 +2,7 @@
 
 from xml.etree import ElementTree as ET
 from typing import Optional, Any
-from config.constants import NAMESPACES
+from docxtox.config.constants import NAMESPACES
 
 
 def get_namespace(tag: str) -> str:

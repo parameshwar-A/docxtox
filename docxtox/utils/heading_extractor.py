@@ -2,7 +2,7 @@
 
 from typing import Optional, List, Dict
 from pathlib import Path
-from parser.models import Document, Paragraph
+from docxtox.parser.models import Document, Paragraph
 
 
 def list_headings(document: Document) -> List[Dict]:

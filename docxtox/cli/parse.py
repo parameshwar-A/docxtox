@@ -1,10 +1,12 @@
 import sys
 import argparse
-from doctools.extract import extract_docx
-from parser import parse_docx, DocxParseError
-from config import ExtractionConfig, ExtractionMode, EXTRACTION_PROFILES
-from config_loader import load_config_from_file
-from logger_config import setup_logger, get_logger
+import tempfile
+import shutil
+from docxtox.doctools.extract import extract_docx
+from docxtox.parser import parse_docx, DocxParseError
+from docxtox.config import ExtractionConfig, ExtractionMode, EXTRACTION_PROFILES
+from docxtox.config_loader import load_config_from_file
+from docxtox.logger_config import setup_logger, get_logger
 
 
 def main():
@@ -13,7 +15,7 @@ def main():
     )
     parser.add_argument("docx_file", help="Path to the .docx file")
     parser.add_argument(
-        "output_dir", nargs="?", help="Directory to extract files to (optional)"
+        "output_dir", nargs="?", help="Directory to extract files to (optional, defaults to temp directory)"
     )
     parser.add_argument("--json", "-j", help="Path to write JSON output (optional)")
     parser.add_argument(
@@ -89,10 +91,19 @@ def main():
     try:
         # Step 1: Extract DOCX
         print(f"Extracting DOCX file: {args.docx_file}")
-        extraction_dir = extract_docx(args.docx_file, args.output_dir)
+        
+        # Use temp directory if output_dir not specified
+        use_temp = args.output_dir is None
+        if use_temp:
+            temp_dir = tempfile.mkdtemp(prefix="docx_extract_")
+            extraction_dir = extract_docx(args.docx_file, temp_dir)
+        else:
+            extraction_dir = extract_docx(args.docx_file, args.output_dir)
 
         if not extraction_dir:
             print("Extraction failed.")
+            if use_temp:
+                shutil.rmtree(temp_dir, ignore_errors=True)
             sys.exit(1)
 
         print(f"✓ Extraction completed successfully to: {extraction_dir}")
@@ -112,6 +123,8 @@ def main():
                     print(f"Using config file: {args.config}")
                 except (FileNotFoundError, ValueError) as e:
                     print(f"Error loading config file: {e}")
+                    if use_temp:
+                        shutil.rmtree(temp_dir, ignore_errors=True)
                     sys.exit(1)
             elif args.profile:
                 config = EXTRACTION_PROFILES[args.profile]
@@ -163,9 +176,20 @@ def main():
                             f"  ... and {len(document.paragraphs) - 5} more paragraphs"
                         )
 
+                # Cleanup temp directory after successful JSON creation
+                if use_temp:
+                    print(f"\nCleaning up temporary extraction directory: {temp_dir}")
+                    shutil.rmtree(temp_dir, ignore_errors=True)
+                    print("✓ Cleanup completed")
+
             except DocxParseError as e:
                 print(f"Parsing error: {e}")
+                if use_temp:
+                    shutil.rmtree(temp_dir, ignore_errors=True)
                 sys.exit(1)
+        else:
+            # Extract-only mode: keep the extraction directory
+            print(f"\nExtraction-only mode. Files preserved in: {extraction_dir}")
 
     except FileNotFoundError as e:
         print(f"Error: {e}")

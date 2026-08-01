@@ -1,6 +1,6 @@
 import os
 import xml.etree.ElementTree as ET
-from config.constants import (
+from docxtox.config.constants import (
     NAMESPACES,
     REQUIRED_FILES,
     REQUIRED_DIRECTORIES,

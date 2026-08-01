@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any, Optional
 from xml.etree import ElementTree as ET
-from config import ExtractionConfig
+from docxtox.config import ExtractionConfig
 
 
 class Component(ABC):

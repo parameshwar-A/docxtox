@@ -3,7 +3,7 @@
 from typing import Optional, List, Dict
 from pathlib import Path
 import shutil
-from parser.models import Document, Table
+from docxtox.parser.models import Document, Table
 
 
 def list_tables(document: Document) -> List[Dict]:
