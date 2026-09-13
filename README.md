@@ -34,8 +34,8 @@ A powerful Python-based DOCX parser that extracts structured content from Word d
 ### Install from source
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd 01_docx_parser
+git clone https://github.com/parameshwar-A/docxtox.git
+cd docxtox
 
 # Install using uv
 uv sync
@@ -158,19 +158,18 @@ docxtox-util document.docx header-footer --type footer --index 1 --output footer
 ### Python Module Usage
 
 ```python
-from docxtox.parser import parse_docx
-from docxtox.config import ExtractionConfig, ExtractionMode
+from docxtox import parse_docx, ExtractionConfig, ExtractionMode
 
-# Basic parsing
-document = parse_docx("extracted_docx")
+# Basic parsing (accepts .docx file path directly or an extracted directory)
+document = parse_docx("document.docx")
 
 # With configuration
 config = ExtractionConfig(mode=ExtractionMode.FULL)
-document = parse_docx("extracted_docx", config=config)
+document = parse_docx("document.docx", config=config)
 
-# With image and table extraction
+# With image, table extraction, and JSON output
 document = parse_docx(
-    extraction_dir="extracted_docx",
+    source="document.docx",
     output_json="output.json",
     config=config,
     images_output_dir="extracted_images",
@@ -194,7 +193,7 @@ for para in document.paragraphs:
 ### Utility Functions
 
 ```python
-from docxtox.utils import (
+from docxtox import (
     load_document,
     extract_text,
     extract_markdown,

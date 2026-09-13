@@ -103,7 +103,7 @@ class ParagraphComponent(CompositeComponent):
             jc = find_element(p_pr, 'jc')
             if jc is not None:
                 val = get_element_attribute(jc, 'val')
-                from config.constants import ALIGNMENT_MAP
+                from docxtox.config.constants import ALIGNMENT_MAP
                 alignment = ALIGNMENT_MAP.get(val, val)
             
             p_style = find_element(p_pr, 'pStyle')

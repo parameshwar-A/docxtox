@@ -2,12 +2,14 @@
 
 import xml.etree.ElementTree as ET
 import html
-from typing import Dict, Any, Optional, Tuple
+import tempfile
+from typing import Dict, Any, Optional, Tuple, Union
 from pathlib import Path
 
 from .models import Document, Paragraph, TextRun, Hyperlink, Image, Table, Bookmark, TOCItem, BreakItem, HeaderFooter, FieldInstruction
-from .exceptions import InvalidStructureError, ExtractionError
+from .exceptions import InvalidStructureError, ExtractionError, DocxParseError
 from docxtox.doctools.xml_helpers import find_element
+from docxtox.doctools.extract import extract_docx
 from docxtox.config import ExtractionConfig, ExtractionMode
 from .components import DocumentComponent
 from docxtox.logger_config import get_logger
@@ -854,17 +856,17 @@ class DocumentBuilder:
 
 
 def parse_docx(
-    extraction_dir: str,
+    source: Union[str, Path],
     output_json: Optional[str] = None,
     config: Optional[ExtractionConfig] = None,
     images_output_dir: Optional[str] = None,
     tables_output_dir: Optional[str] = None
 ) -> Document:
     """
-    Convenience function to parse a DOCX using Composite pattern.
+    Convenience function to parse a DOCX file or extracted DOCX directory using Composite pattern.
 
     Args:
-        extraction_dir: Path to the extracted DOCX directory
+        source: Path to a .docx file or an already extracted DOCX directory
         output_json: Optional path to write JSON output
         config: Extraction configuration (defaults to full extraction)
         images_output_dir: Optional path to directory for extracted images
@@ -872,11 +874,29 @@ def parse_docx(
 
     Returns:
         Document model
+        
+    Raises:
+        FileNotFoundError: If source path does not exist
+        DocxParseError: If extraction or parsing fails
     """
-    builder = DocumentBuilder(extraction_dir, config, images_output_dir, tables_output_dir)
-    document = builder.build()
+    source_path = Path(source)
+    if not source_path.exists():
+        raise FileNotFoundError(f"Provided path does not exist: {source}")
 
-    if output_json:
-        builder.to_json(document, output_json)
+    if source_path.is_file() or str(source_path).lower().endswith(".docx"):
+        with tempfile.TemporaryDirectory(prefix="docxtox_") as temp_dir:
+            extracted_dir = extract_docx(str(source_path), temp_dir)
+            if not extracted_dir:
+                raise DocxParseError(f"Failed to extract DOCX archive: {source}")
+            builder = DocumentBuilder(extracted_dir, config, images_output_dir, tables_output_dir)
+            document = builder.build()
+            if output_json:
+                builder.to_json(document, output_json)
+            return document
+    else:
+        builder = DocumentBuilder(str(source_path), config, images_output_dir, tables_output_dir)
+        document = builder.build()
+        if output_json:
+            builder.to_json(document, output_json)
+        return document
 
-    return document

@@ -1,14 +1,14 @@
 """Dynamic JSON/DOCX loader for utility tools."""
 
 import json
-import tempfile
-import subprocess
 from pathlib import Path
-from typing import Optional
+from typing import Union
 from docxtox.parser.models import Document
+from docxtox.parser.core import parse_docx
+from docxtox.parser.exceptions import DocxParseError
 
 
-def load_document(input_file: str) -> Document:
+def load_document(input_file: Union[str, Path]) -> Document:
     """
     Load document from either JSON or DOCX file.
     
@@ -29,44 +29,27 @@ def load_document(input_file: str) -> Document:
     
     # Handle JSON input directly
     if input_path.suffix.lower() == '.json':
-        with open(input_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        
-        # Handle schema-wrapped JSON from main.py
-        if 'schema' in data:
-            data = {k: v for k, v in data.items() if k != 'schema'}
-        
-        return Document(**data)
-    
-    # Handle DOCX input by calling main.py
-    elif input_path.suffix.lower() == '.docx':
-        # Create temporary directory for extraction
-        with tempfile.TemporaryDirectory() as temp_dir:
-            # Call main.py to extract and parse
-            json_output = Path(temp_dir) / "temp_output.json"
-            
-            try:
-                result = subprocess.run(
-                    ['uv', 'run', 'python', 'docxtox-parse', str(input_path), '--json', str(json_output)],
-                    capture_output=True,
-                    text=True,
-                    check=True
-                )
-            except subprocess.CalledProcessError as e:
-                raise ValueError(f"Failed to parse DOCX: {e.stderr}")
-            
-            # Load the generated JSON
-            if not json_output.exists():
-                raise ValueError("JSON output was not generated")
-            
-            with open(json_output, 'r', encoding='utf-8') as f:
+        try:
+            with open(input_path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             
-            # Handle schema-wrapped JSON
+            # Handle schema-wrapped JSON from CLI/builder
             if 'schema' in data:
                 data = {k: v for k, v in data.items() if k != 'schema'}
             
             return Document(**data)
+        except Exception as e:
+            raise ValueError(f"Invalid JSON document: {e}") from e
+    
+    # Handle DOCX input by directly invoking parse_docx
+    elif input_path.suffix.lower() == '.docx':
+        try:
+            return parse_docx(input_path)
+        except DocxParseError as e:
+            raise ValueError(f"Failed to parse DOCX: {e}") from e
+        except Exception as e:
+            raise ValueError(f"Failed to parse DOCX: {e}") from e
     
     else:
         raise ValueError(f"Unsupported file type: {input_path.suffix}. Expected .json or .docx")
+

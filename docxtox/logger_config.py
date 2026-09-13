@@ -1,7 +1,6 @@
 """Logging configuration for DOCX parser."""
 
 import logging
-import sys
 from typing import Optional
 
 
@@ -22,8 +21,8 @@ def setup_logger(name: str = "docx_parser", level: str = "INFO") -> logging.Logg
     # Remove existing handlers to avoid duplicates
     logger.handlers.clear()
     
-    # Console handler
-    console_handler = logging.StreamHandler(sys.stdout)
+    # Console handler (defaults to sys.stderr to avoid closed stream issues)
+    console_handler = logging.StreamHandler()
     console_handler.setLevel(getattr(logging, level.upper(), logging.INFO))
     
     # Formatter
@@ -48,4 +47,8 @@ def get_logger(name: str = "docx_parser") -> logging.Logger:
     Returns:
         Logger instance
     """
-    return logging.getLogger(name)
+    logger = logging.getLogger(name)
+    if not logger.handlers:
+        logger.addHandler(logging.NullHandler())
+    return logger
+
