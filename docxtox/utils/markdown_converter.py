@@ -1,5 +1,6 @@
 """Dedicated Markdown converter for parsed DOCX Document models."""
 
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -122,6 +123,7 @@ class MarkdownConverter:
         """
         blocks: List[str] = []
         bookmark_slug_map = self._build_bookmark_slug_map(document)
+        output_base_dir = Path(output_file).resolve().parent if output_file else None
         get_logger("docx_parser").info(FONT_SIZE_DISCLAIMER)
 
         def _append_paragraph(para: Paragraph) -> None:
@@ -133,7 +135,7 @@ class MarkdownConverter:
                 else:
                     blocks.append(toc_line)
                 return
-            blocks.extend(self._convert_paragraph(para, bookmark_slug_map))
+            blocks.extend(self._convert_paragraph(para, bookmark_slug_map, output_base_dir))
 
         if document.body_order:
             for item_type, idx in document.body_order:
@@ -249,7 +251,10 @@ class MarkdownConverter:
         return None
 
     def _convert_paragraph(
-        self, para: Paragraph, bookmark_slug_map: Optional[Dict[str, str]] = None
+        self,
+        para: Paragraph,
+        bookmark_slug_map: Optional[Dict[str, str]] = None,
+        output_base_dir: Optional[Path] = None,
     ) -> List[str]:
         """Convert a single Paragraph into one or more Markdown blocks."""
         blocks: List[str] = []
@@ -278,7 +283,14 @@ class MarkdownConverter:
                 and img.extracted_path.endswith(img.original_path)
             )
             if img.extracted_path and not is_temp_extract and Path(img.extracted_path).exists():
-                img_path = img.extracted_path
+                resolved_img = Path(img.extracted_path).resolve()
+                if output_base_dir is not None:
+                    try:
+                        img_path = os.path.relpath(resolved_img, output_base_dir).replace("\\", "/")
+                    except ValueError:
+                        img_path = str(resolved_img)
+                else:
+                    img_path = img.extracted_path
             elif img.original_path:
                 img_path = img.original_path
             elif img.extracted_path:

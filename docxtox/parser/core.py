@@ -45,13 +45,8 @@ class DocumentBuilder:
         self.logger.debug(f"Config mode: {self.config.mode}")
 
         self._validate_structure()
-        
-        # Create images output directory if specified
-        if self.images_output_dir:
-            self.images_output_dir.mkdir(parents=True, exist_ok=True)
-            self.logger.debug(f"Created images output directory: {self.images_output_dir}")
-        
-        # Create tables output directory if specified
+
+        # Create tables output directory if specified (images_output_dir is created lazily when an image is extracted)
         if self.tables_output_dir:
             self.tables_output_dir.mkdir(parents=True, exist_ok=True)
             self.logger.debug(f"Created tables output directory: {self.tables_output_dir}")
@@ -202,9 +197,10 @@ class DocumentBuilder:
         
         self.logger.debug(f"Image source path: {source_path}")
         
-        # Copy to output directory if specified
+        # Copy to output directory if specified (create lazily on first image)
         if self.images_output_dir:
             import shutil
+            self.images_output_dir.mkdir(parents=True, exist_ok=True)
             filename = source_path.name
             dest_path = self.images_output_dir / filename
             
@@ -904,12 +900,20 @@ def parse_docx(
     if not source_path.exists():
         raise FileNotFoundError(f"Provided path does not exist: {source}")
 
+    # Default images_output_dir next to output file when not explicitly provided
+    effective_images_dir = images_output_dir
+    if effective_images_dir is None:
+        ref_output = output_markdown or output_json
+        if ref_output:
+            ref_path = Path(ref_output)
+            effective_images_dir = str(ref_path.parent / f"{ref_path.stem}_images")
+
     if source_path.is_file() or str(source_path).lower().endswith(".docx"):
         with tempfile.TemporaryDirectory(prefix="docxtox_") as temp_dir:
             extracted_dir = extract_docx(str(source_path), temp_dir)
             if not extracted_dir:
                 raise DocxParseError(f"Failed to extract DOCX archive: {source}")
-            builder = DocumentBuilder(extracted_dir, config, images_output_dir, tables_output_dir)
+            builder = DocumentBuilder(extracted_dir, config, effective_images_dir, tables_output_dir)
             document = builder.build()
             if output_json:
                 builder.to_json(document, output_json)
@@ -917,7 +921,7 @@ def parse_docx(
                 builder.to_markdown(document, output_markdown)
             return document
     else:
-        builder = DocumentBuilder(str(source_path), config, images_output_dir, tables_output_dir)
+        builder = DocumentBuilder(str(source_path), config, effective_images_dir, tables_output_dir)
         document = builder.build()
         if output_json:
             builder.to_json(document, output_json)
