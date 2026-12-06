@@ -32,3 +32,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full DOCX XML parser (`docxtox-parse` and `parse_docx`) producing LLM-friendly Pydantic-backed JSON with schema, paragraphs, formatted runs, images, HTML tables (with merged cells), hyperlinks, headings, TOC, bookmarks, breaks, headers/footers, and metadata.
 - Configurable extraction modes (`text_only`, `images_only`, `tables_only`, `text_images`, `text_tables`, `full`, `custom`), profiles (`minimal`, `standard`, `rich`), YAML config support, and minification.
 - Utility CLI (`docxtox-util`) and Python helpers for plain text, markdown, headings, TOC, tables, and headers/footers from either `.docx` or `.json` inputs.
+
