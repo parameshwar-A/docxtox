@@ -1,6 +1,6 @@
 [project]
 name = "docxtox"
-version = "0.2.0"
+version = "0.2.1"
 description = "A powerful DOCX parser and structured content extraction tool"
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -85,7 +85,13 @@ Examples:
     try:
         # Load document (handles both JSON and DOCX)
         print(f"Loading document from: {args.input_file}")
-        document = load_document(args.input_file)
+        images_dir = None
+        if args.command == "markdown" and args.output:
+            from pathlib import Path
+
+            out_path = Path(args.output)
+            images_dir = str(out_path.parent / f"{out_path.stem}_images")
+        document = load_document(args.input_file, images_output_dir=images_dir)
         print(f"✓ Loaded document with {len(document.paragraphs)} paragraphs")
         
         # Execute command

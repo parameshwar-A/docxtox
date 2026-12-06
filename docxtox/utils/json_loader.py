@@ -2,13 +2,16 @@
 
 import json
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 from docxtox.parser.models import Document
 from docxtox.parser.core import parse_docx
 from docxtox.parser.exceptions import DocxParseError
 
 
-def load_document(input_file: Union[str, Path]) -> Document:
+def load_document(
+    input_file: Union[str, Path],
+    images_output_dir: Optional[str] = None,
+) -> Document:
     """
     Load document from either JSON or DOCX file.
     
@@ -44,7 +47,7 @@ def load_document(input_file: Union[str, Path]) -> Document:
     # Handle DOCX input by directly invoking parse_docx
     elif input_path.suffix.lower() == '.docx':
         try:
-            return parse_docx(input_path)
+            return parse_docx(input_path, images_output_dir=images_output_dir)
         except DocxParseError as e:
             raise ValueError(f"Failed to parse DOCX: {e}") from e
         except Exception as e:

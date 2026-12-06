@@ -5,7 +5,7 @@ This package provides functionality for parsing DOCX files into structured JSON,
 as well as utilities for common extraction tasks.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 # Main parser exports
 from docxtox.parser.core import parse_docx

@@ -271,3 +271,64 @@ def test_internal_bookmark_links_and_duplicate_heading_slugs():
     assert "[Second](#overview-1)" in md
 
 
+def test_auto_extract_images_for_markdown_and_json(sample_docs_dir, monkeypatch):
+    """Test lazy auto-extraction of images when --images-dir is omitted, and custom dir when provided."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+
+        # 1. Markdown without images_output_dir -> auto-extracts to <stem>_images/ with relative links
+        md_out = tmp_path / "doc_md.md"
+        parse_docx(sample_docs_dir / "Image_with_paragraph.docx", output_markdown=str(md_out))
+        auto_md_images = tmp_path / "doc_md_images"
+        assert auto_md_images.is_dir()
+        assert (auto_md_images / "image1.png").exists()
+        md_content = md_out.read_text(encoding="utf-8")
+        assert "![](doc_md_images/image1.png)" in md_content
+
+        # 2. JSON without images_output_dir -> auto-extracts to <stem>_images/ and persists extracted_path
+        json_out = tmp_path / "doc_json.json"
+        parse_docx(sample_docs_dir / "Image_with_paragraph.docx", output_json=str(json_out))
+        auto_json_images = tmp_path / "doc_json_images"
+        assert auto_json_images.is_dir()
+        assert (auto_json_images / "image1.png").exists()
+        data = json.loads(json_out.read_text(encoding="utf-8"))
+        first_img_path = data["paragraphs"][0]["images"][0]["extracted_path"]
+        assert Path(first_img_path).exists()
+        assert str(auto_json_images) in first_img_path
+
+        # 3. Custom images_output_dir -> uses custom directory and generates relative links
+        custom_imgs = tmp_path / "custom_assets"
+        custom_md = tmp_path / "nested" / "custom.md"
+        parse_docx(
+            sample_docs_dir / "Image_with_paragraph.docx",
+            output_markdown=str(custom_md),
+            images_output_dir=str(custom_imgs),
+        )
+        assert (custom_imgs / "image1.png").exists()
+        assert not (tmp_path / "nested" / "custom_images").exists()
+        assert "![](../custom_assets/image1.png)" in custom_md.read_text(encoding="utf-8")
+
+        # 4. Text-only doc -> does NOT create an empty _images directory
+        text_md = tmp_path / "plain.md"
+        parse_docx(sample_docs_dir / "simple_text.docx", output_markdown=str(text_md))
+        assert not (tmp_path / "plain_images").exists()
+
+        # 5. docxtox-util markdown --output -> auto-extracts images next to output file
+        util_md = tmp_path / "util_img.md"
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "docxtox-util",
+                str(sample_docs_dir / "Image_with_paragraph.docx"),
+                "markdown",
+                "--output",
+                str(util_md),
+            ],
+        )
+        util_main()
+        assert (tmp_path / "util_img_images" / "image1.png").exists()
+        assert "![](util_img_images/image1.png)" in util_md.read_text(encoding="utf-8")
+
+
+

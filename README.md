@@ -10,7 +10,7 @@ A powerful Python-based DOCX parser that extracts structured content from Word d
   > **Note (Known Limitation):** Custom font sizes on non-heading text are not rendered at larger/smaller sizes in Markdown and are treated as normal body text. This font-size data loss in Markdown is intentional; use the JSON output (`--json`) if exact font sizes are required.
 - **Text Extraction**: Paragraphs, runs, and text content
 - **Formatting Preservation**: Bold, italic, underline, strikethrough, highlights, fonts, sizes, colors
-- **Image Extraction**: Extract embedded images with metadata
+- **Image Extraction**: Extract embedded images with metadata (automatically extracted lazily to `<output_stem>_images/` when `--markdown` or `--json` is used without `--images-dir`, or to `--images-dir` when specified)
 - **Table Extraction**: Convert tables to HTML with proper structure
 - **Hyperlink Support**: Extract and preserve hyperlinks
 - **Heading Detection**: Identify document headings by level or style

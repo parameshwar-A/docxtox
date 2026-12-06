@@ -5,6 +5,13 @@ All notable changes to `docxtox` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-06
+
+### Fixed
+- **Automatic Lazy Image Extraction**: When writing `--markdown` or `--json` output without specifying `--images-dir`, embedded images are now lazily extracted into `<output_stem>_images/` next to the output file (only created if the document contains images). When `--images-dir` is explicitly provided, that directory is used as before.
+- **Relative Image Links in Markdown**: `MarkdownConverter` now resolves extracted image paths relative to the output `.md` file directory (e.g. `![](output_images/image1.png)` or `![](../custom_assets/image1.png)`) so images render directly in Markdown viewers.
+- **Utility CLI Image Extraction**: `docxtox-util <file.docx> markdown --output <out.md>` now also auto-extracts embedded images into `<out_stem>_images/`.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
