@@ -46,6 +46,7 @@ docxtox-util = "docxtox.cli.util:main"
 Homepage = "https://github.com/parameshwar-A/docxtox"
 Repository = "https://github.com/parameshwar-A/docxtox"
 Issues = "https://github.com/parameshwar-A/docxtox/issues"
+Changelog = "https://github.com/parameshwar-A/docxtox/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling"]
