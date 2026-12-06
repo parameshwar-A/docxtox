@@ -98,7 +98,10 @@ Examples:
                 print(f"✓ Text written to: {args.output}")
         
         elif args.command == "markdown":
+            from docxtox.utils.markdown_converter import FONT_SIZE_DISCLAIMER
+
             print("Extracting as markdown...")
+            print(FONT_SIZE_DISCLAIMER)
             result = extract_markdown(document, args.output)
             if not args.output:
                 print(result)

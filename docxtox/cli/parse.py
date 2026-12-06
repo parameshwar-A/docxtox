@@ -18,6 +18,7 @@ def main():
         "output_dir", nargs="?", help="Directory to extract files to (optional, defaults to temp directory)"
     )
     parser.add_argument("--json", "-j", help="Path to write JSON output (optional)")
+    parser.add_argument("--markdown", "-m", help="Path to write Markdown output (optional)")
     parser.add_argument(
         "--extract-only",
         action="store_true",
@@ -112,6 +113,7 @@ def main():
         if not args.extract_only:
             print("\nParsing document structure...")
             json_output = args.json if args.json else None
+            markdown_output = args.markdown if args.markdown else None
             
             # Build extraction configuration
             config = None
@@ -155,11 +157,23 @@ def main():
                     config.minify = True
 
             try:
-                document = parse_docx(extraction_dir, json_output, config, args.images_dir, args.tables_dir)
+                document = parse_docx(
+                    extraction_dir,
+                    json_output,
+                    config,
+                    args.images_dir,
+                    args.tables_dir,
+                    output_markdown=markdown_output,
+                )
 
                 if json_output:
                     print(f"✓ JSON output written to: {json_output}")
-                else:
+                if markdown_output:
+                    from docxtox.utils.markdown_converter import FONT_SIZE_DISCLAIMER
+
+                    print(f"✓ Markdown output written to: {markdown_output}")
+                    print(f"  {FONT_SIZE_DISCLAIMER}")
+                if not json_output and not markdown_output:
                     print("✓ Document parsed successfully")
                     print(f"  - Paragraphs extracted: {len(document.paragraphs)}")
 
