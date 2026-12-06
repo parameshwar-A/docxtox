@@ -1,7 +1,7 @@
 """Pydantic data models for structured DOCX content."""
 
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional, List, Tuple
 
 
 class Bookmark(BaseModel):
@@ -47,6 +47,7 @@ class Table(BaseModel):
     """Represents a table in the document with HTML file reference."""
     table_number: int = Field(description="Sequential table number in document")
     html_path: str = Field(description="Path to extracted HTML file for the table")
+    html_content: Optional[str] = Field(default=None, exclude=True, description="In-memory HTML content of the table (excluded from JSON)")
     rows_count: int = Field(description="Number of rows in the table")
     columns_count: int = Field(description="Number of columns in the table")
     style: Optional[str] = Field(default=None, description="Table style name")
@@ -176,6 +177,7 @@ class Document(BaseModel):
     }, description="Schema definition for LLM parsing")
     paragraphs: List[Paragraph] = Field(default_factory=list, description="List of paragraphs in the document")
     tables: List[Table] = Field(default_factory=list, description="List of tables in the document")
+    body_order: List[Tuple[str, int]] = Field(default_factory=list, exclude=True, description="Original document order of paragraphs and tables (excluded from JSON)")
     toc: List[TOCItem] = Field(default_factory=list, description="Table of contents items")
     headers: List[HeaderFooter] = Field(default_factory=list, description="Document headers")
     footers: List[HeaderFooter] = Field(default_factory=list, description="Document footers")

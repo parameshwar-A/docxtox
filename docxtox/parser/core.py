@@ -239,6 +239,7 @@ class DocumentBuilder:
         """
         paragraphs = []
         tables = []
+        body_order = []
         toc = []
         body_component = None
 
@@ -257,6 +258,7 @@ class DocumentBuilder:
             if child_type == "paragraph":
                 paragraph = self._component_to_paragraph(child, rels_manifest)
                 paragraphs.append(paragraph)
+                body_order.append(("paragraph", len(paragraphs) - 1))
                 
                 # Extract TOC Item if paragraph style is a TOC style
                 if paragraph.style and paragraph.style.startswith('TOC'):
@@ -283,8 +285,9 @@ class DocumentBuilder:
             elif child_type == "table":
                 table = self._component_to_table(child)
                 tables.append(table)
+                body_order.append(("table", len(tables) - 1))
 
-        return Document(paragraphs=paragraphs, tables=tables, toc=toc)
+        return Document(paragraphs=paragraphs, tables=tables, body_order=body_order, toc=toc)
 
     def _explore_component_tree(self, component, callback, context=None):
         """
@@ -622,6 +625,7 @@ class DocumentBuilder:
         return Table(
             table_number=table_number,
             html_path=html_path,
+            html_content=html_string,
             rows_count=rows_count,
             columns_count=columns_count,
             style=style,
@@ -854,13 +858,29 @@ class DocumentBuilder:
 
         return json_str
 
+    def to_markdown(self, document: Document, output_path: Optional[str] = None) -> str:
+        """
+        Convert document to Markdown string with inline HTML tables.
+
+        Args:
+            document: Document model to convert
+            output_path: Optional path to write Markdown file
+
+        Returns:
+            Markdown string representation
+        """
+        from docxtox.utils.markdown_converter import convert_to_markdown
+
+        return convert_to_markdown(document, output_file=output_path)
+
 
 def parse_docx(
     source: Union[str, Path],
     output_json: Optional[str] = None,
     config: Optional[ExtractionConfig] = None,
     images_output_dir: Optional[str] = None,
-    tables_output_dir: Optional[str] = None
+    tables_output_dir: Optional[str] = None,
+    output_markdown: Optional[str] = None,
 ) -> Document:
     """
     Convenience function to parse a DOCX file or extracted DOCX directory using Composite pattern.
@@ -871,6 +891,7 @@ def parse_docx(
         config: Extraction configuration (defaults to full extraction)
         images_output_dir: Optional path to directory for extracted images
         tables_output_dir: Optional path to directory for extracted table HTML files
+        output_markdown: Optional path to write Markdown output
 
     Returns:
         Document model
@@ -892,11 +913,15 @@ def parse_docx(
             document = builder.build()
             if output_json:
                 builder.to_json(document, output_json)
+            if output_markdown:
+                builder.to_markdown(document, output_markdown)
             return document
     else:
         builder = DocumentBuilder(str(source_path), config, images_output_dir, tables_output_dir)
         document = builder.build()
         if output_json:
             builder.to_json(document, output_json)
+        if output_markdown:
+            builder.to_markdown(document, output_markdown)
         return document
 

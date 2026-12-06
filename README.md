@@ -5,7 +5,9 @@ A powerful Python-based DOCX parser that extracts structured content from Word d
 ## Features
 
 ### Main Parser (`docxtox-parse`)
-- **Full Document Structure Extraction**: Parse DOCX files into structured JSON
+- **Full Document Structure Extraction**: Parse DOCX files into structured JSON or Markdown
+- **Markdown Export**: Convert DOCX directly to Markdown (`--markdown` / `-m`) with per-run formatting (bold, italic, underline, strikethrough, highlights, colors), headings, hyperlinks (with active TOC heading anchors), images, breaks, and inline HTML `<table>` blocks for merged-cell tables
+  > **Note (Known Limitation):** Custom font sizes on non-heading text are not rendered at larger/smaller sizes in Markdown and are treated as normal body text. This font-size data loss in Markdown is intentional; use the JSON output (`--json`) if exact font sizes are required.
 - **Text Extraction**: Paragraphs, runs, and text content
 - **Formatting Preservation**: Bold, italic, underline, strikethrough, highlights, fonts, sizes, colors
 - **Image Extraction**: Extract embedded images with metadata
@@ -81,6 +83,12 @@ docxtox-util document.docx text
 ```bash
 # Extract DOCX to JSON
 docxtox-parse document.docx --json output.json
+
+# Extract DOCX to Markdown (with inline HTML tables)
+docxtox-parse document.docx --markdown output.md
+
+# Extract DOCX to both JSON and Markdown in one run
+docxtox-parse document.docx --json output.json --markdown output.md
 
 # Extract with custom output directory
 docxtox-parse document.docx output_dir --json output.json
@@ -167,10 +175,11 @@ document = parse_docx("document.docx")
 config = ExtractionConfig(mode=ExtractionMode.FULL)
 document = parse_docx("document.docx", config=config)
 
-# With image, table extraction, and JSON output
+# With image, table extraction, JSON, and Markdown output
 document = parse_docx(
     source="document.docx",
     output_json="output.json",
+    output_markdown="output.md",
     config=config,
     images_output_dir="extracted_images",
     tables_output_dir="extracted_tables"
@@ -197,6 +206,8 @@ from docxtox import (
     load_document,
     extract_text,
     extract_markdown,
+    convert_to_markdown,
+    MarkdownConverter,
     list_headings,
     extract_heading_by_index,
     extract_all_headings,
@@ -217,8 +228,9 @@ document = load_document("document.docx")  # or "document.json"
 # Extract text
 text = extract_text(document, output_file="output.txt")
 
-# Extract markdown
+# Extract markdown (inline HTML tables by default; set table_as_code_block=True for ```html blocks)
 markdown = extract_markdown(document, output_file="output.md")
+markdown_code_tables = convert_to_markdown(document, output_file="output_code.md", table_as_code_block=True)
 
 # List headings
 headings = list_headings(document)
